@@ -2,62 +2,107 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import api from '@/lib/api'
 
-interface User {
+export interface User {
   id: number
-  name: string
-  email: string
+  username: string
   role: 'admin' | 'barber' | 'customer'
+  firstName: string
+  lastName: string
+  email: string
+  phoneNumber: string
 }
 
 const SESSION_KEY = 'sharpslot_user'
-const AUTO_LOGOUT_MS = 10 * 60 * 1000 // 10 minutes
+const AUTO_LOGOUT_MS = 10 * 60 * 1000
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref<User | null>(JSON.parse(localStorage.getItem(SESSION_KEY) ?? 'null'))
-  const token = ref<string | null>(localStorage.getItem('sharpslot_token'))
   let logoutTimer: ReturnType<typeof setTimeout> | null = null
 
   const isLoggedIn = computed(() => !!user.value)
   const isAdmin = computed(() => user.value?.role === 'admin')
   const isBarber = computed(() => user.value?.role === 'barber')
   const isCustomer = computed(() => user.value?.role === 'customer')
+  const isStaff = computed(() => user.value?.role === 'admin' || user.value?.role === 'barber')
+
+  function persist(u: User) {
+    user.value = u
+    localStorage.setItem(SESSION_KEY, JSON.stringify(u))
+  }
 
   function startLogoutTimer() {
     if (logoutTimer) clearTimeout(logoutTimer)
     logoutTimer = setTimeout(() => logout(), AUTO_LOGOUT_MS)
   }
 
-  async function login(email: string, password: string) {
-    const { data } = await api.post('/login', { email, password })
-    user.value = data.user
-    token.value = data.token
-    localStorage.setItem(SESSION_KEY, JSON.stringify(data.user))
-    localStorage.setItem('sharpslot_token', data.token)
+  async function login(username: string, password: string) {
+    const { data } = await api.post('/login', { username, password })
+    if (!data.success) throw new Error(data.message ?? 'Login failed')
+    const u = data.user
+    persist({
+      id: u.user_id,
+      username: u.username,
+      role: u.role,
+      firstName: u.first_name,
+      lastName: u.last_name,
+      email: u.email,
+      phoneNumber: u.phone,
+    })
     startLogoutTimer()
+    return user.value!
   }
 
-  async function register(payload: { name: string; email: string; password: string; role: string }) {
-    const { data } = await api.post('/register', payload)
-    user.value = data.user
-    token.value = data.token
-    localStorage.setItem(SESSION_KEY, JSON.stringify(data.user))
-    localStorage.setItem('sharpslot_token', data.token)
-    startLogoutTimer()
+  async function register(payload: {
+    username: string
+    password: string
+    firstName: string
+    lastName: string
+    email: string
+    phoneNumber: string
+  }) {
+    const { data } = await api.post('/register', {
+      username: payload.username,
+      password: payload.password,
+      firstName: payload.firstName,
+      lastName: payload.lastName,
+      email: payload.email,
+      phoneNumber: payload.phoneNumber,
+    })
+    if (!data.success) throw new Error(data.message ?? 'Registration failed')
+  }
+
+  async function updateProfile(payload: Partial<Pick<User, 'firstName' | 'lastName' | 'email' | 'phoneNumber'>>) {
+    const { data } = await api.put('/update-profile', {
+      ...payload,
+      username: user.value?.username,
+    })
+    if (!data.success) throw new Error(data.message ?? 'Update failed')
+    const updated = data.user
+    persist({
+      ...user.value!,
+      firstName: updated.firstName,
+      lastName: updated.lastName,
+      email: updated.email,
+      phoneNumber: updated.phoneNumber,
+    })
   }
 
   function logout() {
     user.value = null
-    token.value = null
     localStorage.removeItem(SESSION_KEY)
-    localStorage.removeItem('sharpslot_token')
     if (logoutTimer) clearTimeout(logoutTimer)
   }
 
-  async function updateProfile(payload: Partial<User>) {
-    const { data } = await api.put(`/users/${user.value?.id}`, payload)
-    user.value = { ...user.value!, ...data }
-    localStorage.setItem(SESSION_KEY, JSON.stringify(user.value))
+  return {
+    user,
+    isLoggedIn,
+    isAdmin,
+    isBarber,
+    isCustomer,
+    isStaff,
+    login,
+    register,
+    updateProfile,
+    logout,
   }
-
-  return { user, token, isLoggedIn, isAdmin, isBarber, isCustomer, login, register, logout, updateProfile }
 })
