@@ -22,3 +22,23 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Claude Code settings (user-specific, may contain local paths/credentials)
+.claude/
+
+# Ephemeral session files
+SESSION_NOTES.md
+
+# .NET build artifacts
+SharpSlot.Api/bin/
+SharpSlot.Api/obj/
+
+# .NET environment-specific appsettings (may contain real secrets)
+SharpSlot.Api/appsettings.Development.json
+SharpSlot.Api/appsettings.Production.json
+SharpSlot.Api/appsettings.Staging.json
