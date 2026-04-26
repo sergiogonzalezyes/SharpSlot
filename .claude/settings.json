@@ -1,8 +1,0 @@
-{
-  "permissions": {
-    "allow": [
-      "Bash(xargs wc:*)",
-      "Bash(grep -rn 'this\\\\.$refs\\\\|ref\\\\.$el\\\\|\\\\.validate' /c/Users/Sergio/Documents/Github/SharpSlot/src '--include=*.vue')"
-    ]
-  }
-}
