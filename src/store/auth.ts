@@ -13,17 +13,18 @@ export interface User {
 }
 
 const SESSION_KEY = 'sharpslot_user'
+const TOKEN_KEY = 'sharpslot_token'
 const AUTO_LOGOUT_MS = 10 * 60 * 1000
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref<User | null>(JSON.parse(localStorage.getItem(SESSION_KEY) ?? 'null'))
   let logoutTimer: ReturnType<typeof setTimeout> | null = null
 
-  const isLoggedIn = computed(() => !!user.value)
-  const isAdmin = computed(() => user.value?.role === 'admin')
-  const isBarber = computed(() => user.value?.role === 'barber')
-  const isCustomer = computed(() => user.value?.role === 'customer')
-  const isStaff = computed(() => user.value?.role === 'admin' || user.value?.role === 'barber')
+  const isLoggedIn  = computed(() => !!user.value)
+  const isAdmin     = computed(() => user.value?.role === 'admin')
+  const isBarber    = computed(() => user.value?.role === 'barber')
+  const isCustomer  = computed(() => user.value?.role === 'customer')
+  const isStaff     = computed(() => user.value?.role === 'admin' || user.value?.role === 'barber')
 
   function persist(u: User) {
     user.value = u
@@ -38,14 +39,18 @@ export const useAuthStore = defineStore('auth', () => {
   async function login(username: string, password: string) {
     const { data } = await api.post('/login', { username, password })
     if (!data.success) throw new Error(data.message ?? 'Login failed')
+
+    // Store JWT token so the axios interceptor picks it up
+    if (data.token) localStorage.setItem(TOKEN_KEY, data.token)
+
     const u = data.user
     persist({
-      id: u.user_id,
-      username: u.username,
-      role: u.role,
-      firstName: u.first_name,
-      lastName: u.last_name,
-      email: u.email,
+      id:          u.userId,
+      username:    u.username,
+      role:        u.role,
+      firstName:   u.firstName,
+      lastName:    u.lastName,
+      email:       u.email,
       phoneNumber: u.phone,
     })
     startLogoutTimer()
@@ -60,14 +65,7 @@ export const useAuthStore = defineStore('auth', () => {
     email: string
     phoneNumber: string
   }) {
-    const { data } = await api.post('/register', {
-      username: payload.username,
-      password: payload.password,
-      firstName: payload.firstName,
-      lastName: payload.lastName,
-      email: payload.email,
-      phoneNumber: payload.phoneNumber,
-    })
+    const { data } = await api.post('/register', payload)
     if (!data.success) throw new Error(data.message ?? 'Registration failed')
   }
 
@@ -80,9 +78,9 @@ export const useAuthStore = defineStore('auth', () => {
     const updated = data.user
     persist({
       ...user.value!,
-      firstName: updated.firstName,
-      lastName: updated.lastName,
-      email: updated.email,
+      firstName:   updated.firstName,
+      lastName:    updated.lastName,
+      email:       updated.email,
       phoneNumber: updated.phoneNumber,
     })
   }
@@ -90,19 +88,9 @@ export const useAuthStore = defineStore('auth', () => {
   function logout() {
     user.value = null
     localStorage.removeItem(SESSION_KEY)
+    localStorage.removeItem(TOKEN_KEY)
     if (logoutTimer) clearTimeout(logoutTimer)
   }
 
-  return {
-    user,
-    isLoggedIn,
-    isAdmin,
-    isBarber,
-    isCustomer,
-    isStaff,
-    login,
-    register,
-    updateProfile,
-    logout,
-  }
+  return { user, isLoggedIn, isAdmin, isBarber, isCustomer, isStaff, login, register, updateProfile, logout }
 })

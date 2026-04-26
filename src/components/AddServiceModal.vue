@@ -10,13 +10,18 @@ const emit = defineEmits<{
 
 const loading = ref(false)
 const errorMsg = ref('')
-const form = reactive({ Service_Name: '', Service_Description: '', Service_Price: '', Service_Duration: '' })
+const form = reactive({ serviceName: '', serviceDescription: '', servicePrice: '', serviceDuration: '' })
 
 async function submit() {
   errorMsg.value = ''
   loading.value = true
   try {
-    await api.post('/addservice', form)
+    await api.post('/addservice', {
+      serviceName:        form.serviceName,
+      serviceDescription: form.serviceDescription,
+      servicePrice:       parseFloat(form.servicePrice),
+      serviceDuration:    form.serviceDuration,
+    })
     emit('service-added')
     close()
   } catch (e: unknown) {
@@ -27,7 +32,7 @@ async function submit() {
 }
 
 function close() {
-  Object.assign(form, { Service_Name: '', Service_Description: '', Service_Price: '', Service_Duration: '' })
+  Object.assign(form, { serviceName: '', serviceDescription: '', servicePrice: '', serviceDuration: '' })
   emit('update:modelValue', false)
 }
 </script>
@@ -39,10 +44,10 @@ function close() {
       <v-card-text>
         <v-alert v-if="errorMsg" type="error" variant="tonal" density="compact" class="mb-4">{{ errorMsg }}</v-alert>
         <v-form @submit.prevent="submit">
-          <v-text-field v-model="form.Service_Name" label="Service Name" variant="outlined" class="mb-3" required />
-          <v-text-field v-model="form.Service_Description" label="Description" variant="outlined" class="mb-3" required />
-          <v-text-field v-model="form.Service_Price" label="Price ($)" type="number" variant="outlined" class="mb-3" required />
-          <v-text-field v-model="form.Service_Duration" label="Duration (min)" type="number" variant="outlined" required />
+          <v-text-field v-model="form.serviceName" label="Service Name" variant="outlined" class="mb-3" required />
+          <v-text-field v-model="form.serviceDescription" label="Description" variant="outlined" class="mb-3" required />
+          <v-text-field v-model="form.servicePrice" label="Price ($)" type="number" variant="outlined" class="mb-3" required />
+          <v-text-field v-model="form.serviceDuration" label="Duration (e.g. 30 min)" variant="outlined" required />
         </v-form>
       </v-card-text>
       <v-card-actions class="px-4 pb-4">

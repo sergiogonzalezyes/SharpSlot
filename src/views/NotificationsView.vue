@@ -4,13 +4,13 @@ import { useAuthStore } from '@/store/auth'
 import api from '@/lib/api'
 import NotificationModal from '@/components/NotificationModal.vue'
 
-interface Notification {
+export interface Notification {
   id: number
+  appointmentId: number
   title: string
   content: string
-  created_at: string
+  createdAt: string
   status: 'Read' | 'Unread'
-  appointment_id?: number
 }
 
 const auth = useAuthStore()
@@ -55,6 +55,13 @@ function clearAll() {
   notifications.value = []
 }
 
+function formatDate(iso: string) {
+  return new Date(iso).toLocaleString('en-US', {
+    month: 'short', day: 'numeric', year: 'numeric',
+    hour: 'numeric', minute: '2-digit',
+  })
+}
+
 onMounted(fetchNotifications)
 </script>
 
@@ -76,8 +83,8 @@ onMounted(fetchNotifications)
             <template v-for="(n, i) in notifications" :key="n.id">
               <v-list-item
                 :class="n.status === 'Unread' ? 'bg-green-lighten-5' : ''"
-                @click="openNotification(n)"
                 style="cursor:pointer"
+                @click="openNotification(n)"
               >
                 <template #prepend>
                   <v-icon :color="n.status === 'Unread' ? 'success' : 'grey'">
@@ -85,11 +92,11 @@ onMounted(fetchNotifications)
                   </v-icon>
                 </template>
                 <v-list-item-title class="font-weight-medium">{{ n.title }}</v-list-item-title>
-                <v-list-item-subtitle>{{ n.created_at }}</v-list-item-subtitle>
+                <v-list-item-subtitle>{{ formatDate(n.createdAt) }}</v-list-item-subtitle>
                 <v-list-item-subtitle class="text-truncate">{{ n.content }}</v-list-item-subtitle>
                 <template #append>
-                  <v-btn icon="mdi-check" size="small" variant="text" @click.stop="markAsRead(n)" title="Mark as read" />
-                  <v-btn icon="mdi-delete" size="small" variant="text" color="error" @click.stop="removeNotification(n)" title="Delete" />
+                  <v-btn icon="mdi-check" size="small" variant="text" @click.stop="markAsRead(n)" />
+                  <v-btn icon="mdi-delete" size="small" variant="text" color="error" @click.stop="removeNotification(n)" />
                 </template>
               </v-list-item>
               <v-divider v-if="i < notifications.length - 1" />

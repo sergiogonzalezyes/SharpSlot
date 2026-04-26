@@ -3,7 +3,7 @@ import { ref, watch } from 'vue'
 import { useAuthStore } from '@/store/auth'
 import api from '@/lib/api'
 
-interface TimeSlot { slotNumber: number; start_time: string; end_time: string }
+interface TimeSlot { slotNumber: number; startTime: string; endTime: string }
 
 const props = defineProps<{
   modelValue: boolean
@@ -30,7 +30,9 @@ async function save() {
   loading.value = true
   errorMsg.value = ''
   try {
-    await api.put(`/addBlock/${auth.user?.id}/${props.selectedDate}`, selected.value)
+    await api.put(`/addBlock/${auth.user?.id}/${props.selectedDate}`,
+      selected.value.map(s => ({ startTime: s.startTime, endTime: s.endTime }))
+    )
     emit('slots-blocked')
     close()
   } catch (e: unknown) {
@@ -64,7 +66,7 @@ watch(() => props.modelValue, (v) => { if (!v) selected.value = [] })
               <v-checkbox-btn v-model="selected" :value="slot" />
             </template>
             <v-list-item-title>
-              {{ formatTime(slot.start_time) }} – {{ formatTime(slot.end_time) }}
+              {{ formatTime(slot.startTime) }} – {{ formatTime(slot.endTime) }}
             </v-list-item-title>
           </v-list-item>
         </v-list>
